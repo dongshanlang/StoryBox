@@ -1,0 +1,9 @@
+# Room 实体与 TypeConverter 通过反射/生成代码访问，保留字段名
+-keep class com.storybox.data.db.entity.** { *; }
+-keep class com.storybox.data.db.Converters { *; }
+
+# Media3 会话服务由系统/控制器通过类名与回调反射访问
+-keepclassmembers class * extends androidx.media3.session.MediaSessionService { *; }
+
+# Media3 混淆规则易踩坑，保守保留（SDD §14.2）
+-keep class androidx.media3.** { *; }

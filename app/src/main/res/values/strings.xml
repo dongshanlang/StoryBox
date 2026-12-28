@@ -1,0 +1,187 @@
+<resources>
+    <string name="app_name">StoryBox</string>
+
+    <!-- 通用 -->
+    <string name="action_back">返回</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_delete">删除</string>
+    <string name="action_save">保存</string>
+    <string name="action_retry">重试</string>
+    <string name="action_ok">知道了</string>
+    <string name="action_skip_track">跳过此集</string>
+    <string name="action_import">导入故事</string>
+    <string name="action_play">播放</string>
+    <string name="action_pause">暂停</string>
+    <string name="action_previous">上一集</string>
+    <string name="action_next">下一集</string>
+
+    <!-- 通知与播放错误 -->
+    <string name="notification_channel_playback">播放控制</string>
+    <string name="playback_error_generic">该故事暂时无法播放</string>
+    <string name="cd_album_cover">专辑封面：%1$s</string>
+    <string name="cd_import">导入故事</string>
+    <string name="cd_edit_album">编辑专辑</string>
+
+    <!-- 首页 -->
+    <string name="home_title">我的故事</string>
+    <string name="home_empty_title">还没有故事专辑</string>
+    <string name="home_empty_hint">点击右上角导入，把手机里的故事音频加进来</string>
+    <string name="home_continue_listening">继续收听</string>
+    <string name="home_card_continue">继续 · 第 %1$d 集 · %2$s</string>
+    <string name="home_card_continue_no_time">继续 · 第 %1$d 集</string>
+    <string name="home_card_finished">已听完</string>
+    <string name="home_album_tracks_count">%1$d 集</string>
+    <string name="home_album_age_range">%1$s 岁</string>
+    <string name="home_global_continue_subtitle">%1$s · 第 %2$d 集</string>
+    <string name="home_error_load">加载失败，请重试</string>
+
+    <!-- 专辑详情 -->
+    <string name="album_detail_title">专辑详情</string>
+    <string name="album_detail_play_all">播放全部</string>
+    <string name="album_detail_continue">继续收听：第 %1$d 集</string>
+    <string name="album_detail_replay">再听一遍</string>
+    <string name="album_detail_total_duration">总时长 %1$s</string>
+    <string name="album_detail_age_range">适合 %1$s 岁</string>
+    <string name="album_detail_unknown_duration">时长未知</string>
+    <string name="album_detail_track_unavailable">文件不可用</string>
+    <string name="album_detail_track_completed">已听完</string>
+    <string name="album_detail_track_playing">播放中</string>
+    <string name="album_detail_progress_percent">%1$d%%</string>
+    <string name="album_detail_track_percent">已听 %1$d%%</string>
+    <string name="album_detail_empty_tracks">这个专辑还没有单集，请到编辑页添加或导入</string>
+    <string name="album_detail_not_found">专辑不存在或已被删除</string>
+    <string name="album_detail_actions_title">单集操作：%1$s</string>
+    <string name="album_detail_action_rename">重命名</string>
+    <string name="album_detail_action_move_up">上移</string>
+    <string name="album_detail_action_move_down">下移</string>
+    <string name="album_detail_action_remove">移出专辑</string>
+    <string name="album_detail_action_delete">删除单集</string>
+    <string name="rename_dialog_title">重命名单集</string>
+    <string name="rename_dialog_label">标题</string>
+    <string name="rename_dialog_error">标题不能为空</string>
+    <string name="delete_track_dialog_title">删除单集</string>
+    <string name="delete_track_dialog_message">将从 App 中移除「%1$s」及其播放记录，源音频文件默认保留。</string>
+    <string name="delete_track_checkbox_source">同时删除源音频文件</string>
+    <string name="delete_source_confirm_title">再次确认删除源文件</string>
+    <string name="delete_source_confirm_message">源音频文件将被永久删除，且无法恢复。确定继续吗？</string>
+    <string name="delete_source_confirm_positive">确认永久删除</string>
+    <string name="delete_track_done">已移除单集条目</string>
+    <string name="delete_track_source_ok">已移除单集条目并删除源文件</string>
+    <string name="delete_track_source_failed">条目已移除，但有 %1$d 个源文件删除失败（可能无权限）</string>
+
+    <!-- 专辑编辑 -->
+    <string name="album_edit_title_new">新建专辑</string>
+    <string name="album_edit_title_edit">编辑专辑</string>
+    <string name="album_edit_name_label">专辑名称</string>
+    <string name="album_edit_name_error">请输入专辑名称</string>
+    <string name="album_edit_description_label">简介</string>
+    <string name="album_edit_age_label">适用年龄区间（如 3-6）</string>
+    <string name="album_edit_tags_label">标签（用逗号分隔，如 成语,睡前）</string>
+    <string name="album_edit_cover_section">封面</string>
+    <string name="album_edit_pick_cover">从相册选择封面</string>
+    <string name="album_edit_clear_cover">清除封面</string>
+    <string name="album_edit_cover_hint">未设置封面时使用首集内嵌封面或占位图</string>
+    <string name="album_edit_cover_error">封面图片读取失败，请重试</string>
+    <string name="album_edit_album_tracks_title">专辑内单集</string>
+    <string name="album_edit_album_tracks_empty">还没有单集</string>
+    <string name="album_edit_unassigned_title">未归类单集</string>
+    <string name="album_edit_unassigned_empty">没有未归类的单集</string>
+    <string name="album_edit_unassigned_hint_new">保存专辑后可添加未归类单集</string>
+    <string name="album_edit_add_track">加入专辑</string>
+    <string name="album_edit_remove_track">移出专辑</string>
+    <string name="album_edit_delete_album">删除专辑</string>
+    <string name="album_edit_saved">已保存</string>
+    <string name="album_edit_error">保存失败，请重试</string>
+    <string name="album_delete_dialog_title">删除专辑</string>
+    <string name="album_delete_dialog_message">「%1$s」将从 App 中移除。默认仅移除专辑，单集转为“未归类”，源音频文件保留。</string>
+    <string name="album_delete_checkbox_tracks">同时删除专辑内的单集条目</string>
+    <string name="album_delete_checkbox_source">同时删除源音频文件</string>
+    <string name="album_delete_source_confirm_title">再次确认删除源文件</string>
+    <string name="album_delete_source_confirm_message">专辑内 %1$d 个源音频文件将被永久删除，且无法恢复。确定继续吗？</string>
+    <string name="album_delete_done">已删除专辑</string>
+    <string name="album_delete_done_tracks">已删除专辑及其 %1$d 个单集条目</string>
+    <string name="album_delete_source_failed">专辑已删除，但有 %1$d 个源文件删除失败（可能无权限）</string>
+    <string name="album_delete_error">删除失败，请重试</string>
+
+    <!-- 导入 -->
+    <string name="import_title">导入故事</string>
+    <string name="import_pick_folder">选择文件夹</string>
+    <string name="import_pick_folder_hint">选择手机中存放故事音频的文件夹（支持 MP3、M4A、AAC、WAV、OGG）</string>
+    <string name="import_scanning">正在扫描目录…</string>
+    <string name="import_empty">该目录下没有支持的音频文件</string>
+    <string name="import_choose_album">扫描到 %1$d 个音频文件，选择要导入到的专辑</string>
+    <string name="import_choose_existing">选择已有专辑</string>
+    <string name="import_new_album">新建专辑</string>
+    <string name="import_new_album_hint">专辑名称</string>
+    <string name="import_start">开始导入</string>
+    <string name="import_importing">正在导入…（%1$d / %2$d）</string>
+    <string name="import_current_file">正在处理：%1$s</string>
+    <string name="import_cancel">取消导入</string>
+    <string name="import_finished_title">导入完成</string>
+    <string name="import_cancelled_title">导入已取消</string>
+    <string name="import_result_imported">成功导入 %1$d 集</string>
+    <string name="import_result_skipped">跳过 %1$d 集</string>
+    <string name="import_result_failed_unknown">其中 %1$d 集时长未知（文件仍已入库）</string>
+    <string name="import_result_cancelled_hint">已入库的批次已保留</string>
+    <string name="import_duplicates_hint">有 %1$d 个同名同大小的文件被跳过</string>
+    <string name="import_import_duplicates">仍然导入这些文件</string>
+    <string name="import_error_scan">扫描目录失败，请重试</string>
+    <string name="import_error_permission">无法获得该目录的访问权限，请重新选择</string>
+    <string name="import_error_no_album">请选择或新建一个专辑</string>
+    <string name="import_error_name_required">请输入新专辑名称</string>
+    <string name="import_error_import">导入失败，请重试</string>
+    <string name="import_back_home">返回首页</string>
+
+    <!-- 家长锁 -->
+    <string name="parent_lock_title">家长验证</string>
+    <string name="parent_lock_message">请计算：%1$d + %2$d = ?</string>
+    <string name="parent_lock_input_hint">输入答案</string>
+    <string name="parent_lock_error_empty">请输入答案</string>
+    <string name="parent_lock_error_wrong">答案不正确，还可尝试 %1$d 次</string>
+    <string name="parent_lock_error_cooldown">错误次数过多，请 %1$d 秒后再试</string>
+    <string name="parent_lock_confirm">确认</string>
+    <string name="parent_lock_cancel">取消</string>
+
+    <!-- 播放页 -->
+    <string name="player_title">正在播放</string>
+    <string name="player_no_track">还没有正在播放的故事</string>
+    <string name="player_speed">倍速 %1$s</string>
+    <string name="player_timer_off">定时关闭</string>
+    <string name="player_timer_remaining">定时关闭（剩余 %1$s）</string>
+    <string name="player_timer_track_end">本集播完后关闭</string>
+    <string name="player_timer_dialog_title">定时关闭</string>
+    <string name="player_speed_dialog_title">播放倍速</string>
+    <string name="player_timer_finished">定时已关闭播放</string>
+    <string name="player_timer_option_off">关闭</string>
+    <string name="player_timer_option_15">15 分钟</string>
+    <string name="player_timer_option_30">30 分钟</string>
+    <string name="player_timer_option_45">45 分钟</string>
+    <string name="player_timer_option_60">60 分钟</string>
+    <string name="player_timer_option_track_end">本集播完后关闭</string>
+    <string name="player_remaining">-%1$s</string>
+    <string name="player_album_unnamed">未归类</string>
+    <string name="player_unknown_duration">时长未知</string>
+
+    <!-- 设置页 -->
+    <string name="settings_title">设置</string>
+    <string name="settings_speed_title">播放倍速（全局）</string>
+    <string name="settings_speed_desc">对所有专辑生效，不按单集单独记忆</string>
+    <string name="settings_speed_075">0.75x</string>
+    <string name="settings_speed_100">1.0x</string>
+    <string name="settings_speed_125">1.25x</string>
+    <string name="settings_speed_150">1.5x</string>
+    <string name="settings_speed_200">2.0x</string>
+    <string name="settings_timer_title">默认定时关闭</string>
+    <string name="settings_timer_desc">开始播放新故事时自动启用；选择“关闭”则不自动定时</string>
+    <string name="settings_parent_lock_title">家长锁</string>
+    <string name="settings_parent_lock_desc">开启后，导入、编辑、删除单集/专辑与进入设置页需先回答算术题</string>
+    <string name="settings_notification_title">通知权限</string>
+    <string name="settings_notification_granted">已开启，后台播放时会显示通知栏与锁屏媒体控件</string>
+    <string name="settings_notification_denied">未开启，播放仍可继续，但通知栏与锁屏无媒体控件</string>
+    <string name="settings_notification_open">去开启</string>
+    <string name="settings_background_help_title">后台运行帮助</string>
+    <string name="settings_background_help_body">如果锁屏或切到后台后播放被中断，请检查系统设置：\n1. 应用启动管理：允许 StoryBox 自启动和后台活动；\n2. 电池优化：将 StoryBox 设为“不限制”；\n3. 通知管理：允许 StoryBox 发送通知。\n不同品牌手机的菜单名称可能略有不同。</string>
+    <string name="settings_about_title">关于</string>
+    <string name="settings_version">版本 %1$s</string>
+    <string name="settings_offline">本地离线运行，无广告、无网络、无数据上报</string>
+</resources>

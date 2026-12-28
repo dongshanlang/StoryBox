@@ -1,0 +1,30 @@
+package com.storybox.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// 暖色绘本风浅色主题（V1.1 仅浅色）
+val StoryPrimary = Color(0xFF9C5B2E)
+val StoryOnPrimary = Color(0xFFFFFFFF)
+val StoryPrimaryContainer = Color(0xFFFFE0C2)
+val StoryOnPrimaryContainer = Color(0xFF3A1D08)
+val StorySecondary = Color(0xFF5F7043)
+val StoryOnSecondary = Color(0xFFFFFFFF)
+val StorySecondaryContainer = Color(0xFFDDEBC4)
+val StoryOnSecondaryContainer = Color(0xFF1D2A0C)
+val StoryTertiary = Color(0xFF41627F)
+val StoryOnTertiary = Color(0xFFFFFFFF)
+val StoryTertiaryContainer = Color(0xFFD3E4F7)
+val StoryOnTertiaryContainer = Color(0xFF102435)
+val StoryError = Color(0xFFB3261E)
+val StoryOnError = Color(0xFFFFFFFF)
+val StoryErrorContainer = Color(0xFFF9DEDC)
+val StoryOnErrorContainer = Color(0xFF410E0B)
+val StoryBackground = Color(0xFFFFF8F2)
+val StoryOnBackground = Color(0xFF2B1F18)
+val StorySurface = Color(0xFFFFF8F2)
+val StoryOnSurface = Color(0xFF2B1F18)
+val StorySurfaceVariant = Color(0xFFF2E3D5)
+val StoryOnSurfaceVariant = Color(0xFF52443A)
+val StoryOutline = Color(0xFF857469)
+val StorySurfaceContainer = Color(0xFFFBEBDD)
+val StorySurfaceContainerHigh = Color(0xFFF5E5D7)
