@@ -1545,6 +1545,7 @@ MVP（阶段 0–6）已实现并完成构建验证，以下记录实际落地�
 13. **错误态**：`PlaybackUiState` 增加 `error: PlayerErrorState?`（播放错误不停止队列，播放页提供"跳过此集"），`TrackRowUi.hasError` 标记出错单集；`AlbumDetailViewModel` 在 IO 线程检测文件可读性并标记 `unavailable`，不可用单集点击仅提示不播放。
 14. **测试现状**：JVM 单测 68 个用例全部通过（详见 §15.1）；`OfflineManifestInstrumentedTest` 已编写并通过 androidTest Kotlin 编译，未在无设备环境下执行。Room 集成/迁移测试与其余仪器 UI 测试待补充；当前 schema 为 v1 初始版本，无 Migration 需求；禁止 `fallbackToDestructiveMigration`。
 15. **验证门禁**：`$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'` 下执行 `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` 全部成功；`aapt dump permissions` 已核对无网络权限；全仓 `ExoPlayer.Builder` 仅出现在 `PlaybackModule.kt`；UI 无 `androidx.room.*`/`androidx.media3.exoplayer.*` 导入；`track` 无 speed 字段、无 `childId` 列。
+16. **按目录建集导入**（2026-12-31）：`AudioScanner.scanDirectories` 递归扫描，每个“直接含音频的目录”（含多层嵌套，深度上限 8）生成一个 `DirectoryAudio` group，目录名即故事集名，根目录散落音频用根目录名建组；`SafImporter.importDirectories` 逐个 group 建集/导入，空集回滚删除。**按名称合并**：`AlbumDao/AlbumRepository` 新增 `findByName(name)`，导入时目录名命中已有同名故事集则复用其 id 追加导入（去重基于该专辑内部，已有的同 URI/同名同大小文件被跳过），未命中才新建；结果页区分展示“创建/并入/跳过空集”数量。I/O 延迟优化：`PermissionChecker.readableRoots()` 一次读取持久权限，`isReadable()` 用 `DocumentsContract` 文档 id 前缀判断文件是否落在某 tree 下，替代原先逐条 `openInputStream`（120 集打开从 10s+ 降到近即时），`AlbumDetailViewModel` 的 availability 独立成流并 `onStart { emit(emptyMap()) }` 让首屏不阻塞。
 
 ---
 

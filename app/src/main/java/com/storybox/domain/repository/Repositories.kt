@@ -10,6 +10,7 @@ interface AlbumRepository {
     fun observeAll(): Flow<List<Album>>
     fun observeById(id: Long): Flow<Album?>
     suspend fun getById(id: Long): Album?
+    suspend fun findByName(name: String): Album?
     suspend fun create(album: Album): Long
     suspend fun update(album: Album)
     suspend fun updateCover(albumId: Long, coverUri: String?)

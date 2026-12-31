@@ -7,6 +7,9 @@ import com.storybox.core.log.AppLog
 import com.storybox.core.result.AppResult
 import com.storybox.core.result.ErrorCode
 import com.storybox.domain.model.Album
+import com.storybox.domain.repository.DirectoryAudio
+import com.storybox.domain.repository.DirectoryImportProgress
+import com.storybox.domain.repository.DirectoryImportSummary
 import com.storybox.domain.repository.ImportProgress
 import com.storybox.domain.repository.ImportSummary
 import com.storybox.domain.repository.ScannedAudio
@@ -22,7 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class ImportStep { IDLE, SCANNING, EMPTY, CHOOSE, IMPORTING, FINISHED }
+enum class ImportStep { IDLE, SCANNING, EMPTY, CHOOSE, CHOOSE_DIR, IMPORTING, IMPORTING_DIR, FINISHED }
 
 enum class ImportError { SCAN, PERMISSION, NO_ALBUM, NAME_REQUIRED, IMPORT }
 
@@ -40,8 +43,11 @@ data class ImportUiState(
     val useNewAlbum: Boolean = true,
     val selectedAlbumId: Long? = null,
     val newAlbumName: String = "",
+    val directoryGroups: List<DirectoryAudio> = emptyList(),
     val progress: ImportProgress = ImportProgress(),
+    val dirProgress: DirectoryImportProgress = DirectoryImportProgress(),
     val summary: ImportSummary? = null,
+    val dirSummary: DirectoryImportSummary? = null,
     val cancelled: Boolean = false,
     val error: ImportError? = null
 )
@@ -49,11 +55,14 @@ data class ImportUiState(
 sealed interface ImportEvent {
     data object Back : ImportEvent
     data object PickFolder : ImportEvent
+    data object PickFolderForDirs : ImportEvent
     data class FolderPicked(val treeUri: String) : ImportEvent
+    data class FolderPickedForDirs(val treeUri: String) : ImportEvent
     data class SelectAlbum(val albumId: Long) : ImportEvent
     data object SelectNewAlbum : ImportEvent
     data class NewAlbumNameChange(val value: String) : ImportEvent
     data object StartImport : ImportEvent
+    data object StartDirectoryImport : ImportEvent
     data object CancelImport : ImportEvent
     data object ImportDuplicatesAnyway : ImportEvent
     data object DismissError : ImportEvent
@@ -73,8 +82,11 @@ class ImportViewModel(private val container: AppContainer) : ViewModel() {
         val useNewAlbum: Boolean = true,
         val selectedAlbumId: Long? = null,
         val newAlbumName: String = "",
+        val directoryGroups: List<DirectoryAudio> = emptyList(),
         val progress: ImportProgress = ImportProgress(),
+        val dirProgress: DirectoryImportProgress = DirectoryImportProgress(),
         val summary: ImportSummary? = null,
+        val dirSummary: DirectoryImportSummary? = null,
         val cancelled: Boolean = false,
         val error: ImportError? = null
     )
@@ -102,8 +114,11 @@ class ImportViewModel(private val container: AppContainer) : ViewModel() {
             useNewAlbum = data.useNewAlbum,
             selectedAlbumId = data.selectedAlbumId,
             newAlbumName = data.newAlbumName,
+            directoryGroups = data.directoryGroups,
             progress = data.progress,
+            dirProgress = data.dirProgress,
             summary = data.summary,
+            dirSummary = data.dirSummary,
             cancelled = data.cancelled,
             error = data.error
         )
@@ -124,7 +139,9 @@ class ImportViewModel(private val container: AppContainer) : ViewModel() {
         when (event) {
             ImportEvent.Back -> Unit // 导航由 Route 处理
             ImportEvent.PickFolder -> Unit // SAF 选择器由 UI 启动
+            ImportEvent.PickFolderForDirs -> Unit // SAF 选择器由 UI 启动
             is ImportEvent.FolderPicked -> scanFolder(event.treeUri)
+            is ImportEvent.FolderPickedForDirs -> scanDirectories(event.treeUri)
             is ImportEvent.SelectAlbum -> internal.update {
                 it.copy(useNewAlbum = false, selectedAlbumId = event.albumId, error = null)
             }
@@ -141,10 +158,51 @@ class ImportViewModel(private val container: AppContainer) : ViewModel() {
                 )
             }
             ImportEvent.StartImport -> startImport()
+            ImportEvent.StartDirectoryImport -> startDirectoryImport()
             ImportEvent.CancelImport -> cancelImport()
             ImportEvent.ImportDuplicatesAnyway -> importDuplicatesAnyway()
             ImportEvent.DismissError -> internal.update { it.copy(error = null) }
             ImportEvent.BackHome -> Unit // 导航由 Route 处理
+        }
+    }
+
+    private fun scanDirectories(treeUri: String) {
+        scanJob?.cancel()
+        importJob?.cancel()
+        importAlbumId = null
+        internal.value = Internal(step = ImportStep.SCANNING)
+        scanJob = viewModelScope.launch {
+            when (val result = container.audioImportRepository.persistAndScanDirectories(treeUri)) {
+                is AppResult.Ok -> {
+                    val outcome = result.data
+                    val groups = outcome.groups
+                    if (groups.isEmpty()) {
+                        internal.update {
+                            it.copy(
+                                step = ImportStep.EMPTY,
+                                directoryGroups = emptyList(),
+                                skippedDirs = outcome.skippedDirs
+                            )
+                        }
+                    } else {
+                        internal.update {
+                            it.copy(
+                                step = ImportStep.CHOOSE_DIR,
+                                directoryGroups = groups,
+                                skippedDirs = outcome.skippedDirs
+                            )
+                        }
+                    }
+                }
+                is AppResult.Err -> {
+                    val error = if (result.code == ErrorCode.PERMISSION) {
+                        ImportError.PERMISSION
+                    } else {
+                        ImportError.SCAN
+                    }
+                    internal.update { it.copy(step = ImportStep.IDLE, error = error) }
+                }
+            }
         }
     }
 
@@ -298,9 +356,50 @@ class ImportViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     private fun cancelImport() {
-        if (internal.value.step != ImportStep.IMPORTING) return
+        val step = internal.value.step
+        if (step != ImportStep.IMPORTING && step != ImportStep.IMPORTING_DIR) return
         cancelRequested = true
         importJob?.cancel()
+    }
+
+    private fun startDirectoryImport() {
+        val data = internal.value
+        if (data.step != ImportStep.CHOOSE_DIR || startingImport) return
+        if (data.directoryGroups.isEmpty()) return
+        startingImport = true
+        cancelRequested = false
+        internal.update {
+            it.copy(
+                step = ImportStep.IMPORTING_DIR,
+                dirProgress = DirectoryImportProgress(
+                    total = data.directoryGroups.sumOf { g -> g.files.size }
+                ),
+                dirSummary = null,
+                cancelled = false,
+                error = null
+            )
+        }
+        importJob = viewModelScope.launch {
+            try {
+                val summary = container.audioImportRepository.importDirectories(
+                    groups = data.directoryGroups
+                ) { progress ->
+                    internal.update { it.copy(dirProgress = progress) }
+                }
+                internal.update {
+                    it.copy(step = ImportStep.FINISHED, dirSummary = summary, cancelled = false)
+                }
+            } catch (e: CancellationException) {
+                if (!cancelRequested) throw e
+                internal.update { it.copy(step = ImportStep.IDLE, cancelled = true) }
+            } catch (e: Exception) {
+                AppLog.e(TAG, "directory import failed", e)
+                internal.update { it.copy(step = ImportStep.CHOOSE_DIR, error = ImportError.IMPORT) }
+            } finally {
+                startingImport = false
+                cancelRequested = false
+            }
+        }
     }
 
     private fun importDuplicatesAnyway() {

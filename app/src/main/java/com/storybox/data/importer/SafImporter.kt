@@ -8,9 +8,14 @@ import com.storybox.core.result.ErrorCode
 import com.storybox.core.time.TimeSource
 import com.storybox.data.file.CoverStore
 import com.storybox.data.file.SafPermissionStore
+import com.storybox.domain.model.Album
 import com.storybox.domain.model.Track
 import com.storybox.domain.repository.AlbumRepository
 import com.storybox.domain.repository.AudioImportRepository
+import com.storybox.domain.repository.DirectoryAudio
+import com.storybox.domain.repository.DirectoryImportProgress
+import com.storybox.domain.repository.DirectoryImportSummary
+import com.storybox.domain.repository.DirectoryScanOutcome
 import com.storybox.domain.repository.ImportProgress
 import com.storybox.domain.repository.ImportSummary
 import com.storybox.domain.repository.ScannedAudio
@@ -60,6 +65,26 @@ class SafImporter(
             throw e
         } catch (e: Exception) {
             AppLog.e(TAG, "scan folder failed", e)
+            AppResult.Err(ErrorCode.IO, "扫描目录失败")
+        }
+    }
+
+    override suspend fun persistAndScanDirectories(treeUri: String): AppResult<DirectoryScanOutcome> {
+        val uri = try {
+            Uri.parse(treeUri)
+        } catch (e: Exception) {
+            AppLog.e(TAG, "parse tree uri failed", e)
+            return AppResult.Err(ErrorCode.IO, "目录地址无效")
+        }
+        if (!permissionStore.persist(uri)) {
+            return AppResult.Err(ErrorCode.PERMISSION, "无法保存目录访问权限")
+        }
+        return try {
+            AppResult.Ok(scanner.scanDirectories(uri))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.e(TAG, "scan directories failed", e)
             AppResult.Err(ErrorCode.IO, "扫描目录失败")
         }
     }
@@ -189,6 +214,89 @@ class SafImporter(
             skipped = skipped,
             failed = failed,
             skippedDuplicates = skippedDuplicates
+        )
+    }
+
+    override suspend fun importDirectories(
+        groups: List<DirectoryAudio>,
+        onProgress: (DirectoryImportProgress) -> Unit
+    ): DirectoryImportSummary = withContext(Dispatchers.IO) {
+        val total = groups.sumOf { it.files.size }
+        var processed = 0
+        var imported = 0
+        var failed = 0
+        var skipped = 0
+        var albumsCreated = 0
+        var albumsMerged = 0
+        var albumsDropped = 0
+
+        for (group in groups) {
+            currentCoroutineContext().ensureActive()
+            onProgress(
+                DirectoryImportProgress(
+                    total = total,
+                    processed = processed,
+                    imported = imported,
+                    failed = failed,
+                    currentAlbumName = group.albumName
+                )
+            )
+            if (group.files.isEmpty()) continue
+
+            // 按名称合并：目录名已存在同名故事集时复用，向其追加导入并跨专辑去重。
+            val existingAlbum = albumRepository.findByName(group.albumName)
+            val albumId = existingAlbum?.id
+                ?: albumRepository.create(Album(name = group.albumName))
+            var groupImported = 0
+            try {
+                val summary = importIntoAlbum(albumId, group.files, includeDuplicates = false) { p ->
+                    // 逐文件进度在此处不向上汇报，保持目录级进度观感。
+                }
+                groupImported = summary.imported
+                imported += summary.imported
+                failed += summary.failed
+                skipped += summary.skipped
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.e(TAG, "import directory group failed: ${group.albumName}", e)
+                failed += group.files.size
+            }
+            processed += group.files.size
+
+            if (groupImported > 0) {
+                if (existingAlbum == null) albumsCreated++ else albumsMerged++
+            } else if (existingAlbum == null) {
+                // 该目录没有任何单集成功入库，且是本次新建的空故事集，回收避免产生空专辑。
+                // 复用已有同名故事集时，即使 0 集入库也不删除原故事集。
+                try {
+                    albumRepository.deleteAlbum(albumId, deleteTracks = false)
+                    albumsDropped++
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    AppLog.w(TAG, "drop empty album failed id=$albumId", e)
+                }
+            }
+            onProgress(
+                DirectoryImportProgress(
+                    total = total,
+                    processed = processed,
+                    imported = imported,
+                    failed = failed,
+                    currentAlbumName = null
+                )
+            )
+        }
+
+        DirectoryImportSummary(
+            total = total,
+            imported = imported,
+            failed = failed,
+            skipped = skipped,
+            albumsCreated = albumsCreated,
+            albumsMerged = albumsMerged,
+            albumsDropped = albumsDropped
         )
     }
 

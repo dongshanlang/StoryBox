@@ -107,6 +107,7 @@ class FakeAlbumRepository(
     override fun observeAll(): Flow<List<Album>> = flowOf(emptyList())
     override fun observeById(id: Long): Flow<Album?> = flowOf(null)
     override suspend fun getById(id: Long): Album? = null
+    override suspend fun findByName(name: String): Album? = null
     override suspend fun create(album: Album): Long = 1L
     override suspend fun update(album: Album) = Unit
     override suspend fun updateCover(albumId: Long, coverUri: String?) = Unit

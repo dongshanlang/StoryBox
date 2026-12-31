@@ -63,11 +63,18 @@ fun ImportScreen(
             onEvent(ImportEvent.FolderPicked(uri.toString()))
         }
     }
+    val folderPickerForDirs = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            onEvent(ImportEvent.FolderPickedForDirs(uri.toString()))
+        }
+    }
     val dispatch: (ImportEvent) -> Unit = { event ->
-        if (event == ImportEvent.PickFolder) {
-            folderPicker.launch(null)
-        } else {
-            onEvent(event)
+        when (event) {
+            ImportEvent.PickFolder -> folderPicker.launch(null)
+            ImportEvent.PickFolderForDirs -> folderPickerForDirs.launch(null)
+            else -> onEvent(event)
         }
     }
 
@@ -99,6 +106,7 @@ fun ImportScreen(
             when (state.step) {
                 ImportStep.IDLE -> IdleContent(
                     onPickFolder = { dispatch(ImportEvent.PickFolder) },
+                    onPickFolderByDir = { dispatch(ImportEvent.PickFolderForDirs) },
                     modifier = Modifier.align(Alignment.Center)
                 )
                 ImportStep.SCANNING -> ScanningContent(modifier = Modifier.align(Alignment.Center))
@@ -107,7 +115,13 @@ fun ImportScreen(
                     modifier = Modifier.align(Alignment.Center)
                 )
                 ImportStep.CHOOSE -> ChooseAlbumContent(state = state, onEvent = dispatch)
+                ImportStep.CHOOSE_DIR -> ChooseDirectoryContent(state = state, onEvent = dispatch)
                 ImportStep.IMPORTING -> ImportingContent(
+                    state = state,
+                    onEvent = dispatch,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+                ImportStep.IMPORTING_DIR -> ImportingDirContent(
                     state = state,
                     onEvent = dispatch,
                     modifier = Modifier.align(Alignment.Center)
@@ -148,6 +162,7 @@ private fun importErrorText(error: ImportError): String {
 @Composable
 private fun IdleContent(
     onPickFolder: () -> Unit,
+    onPickFolderByDir: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -172,6 +187,18 @@ private fun IdleContent(
             modifier = Modifier.height(52.dp)
         ) {
             Text(stringResource(R.string.import_pick_folder), style = MaterialTheme.typography.titleMedium)
+        }
+        Text(
+            text = stringResource(R.string.import_pick_folder_by_dir_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        OutlinedButton(
+            onClick = onPickFolderByDir,
+            modifier = Modifier.height(52.dp)
+        ) {
+            Text(stringResource(R.string.import_pick_folder_by_dir), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -377,11 +404,116 @@ private fun ImportingContent(
 }
 
 @Composable
+private fun ChooseDirectoryContent(
+    state: ImportUiState,
+    onEvent: (ImportEvent) -> Unit
+) {
+    val totalFiles = state.directoryGroups.sumOf { it.files.size }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item(key = "summary") {
+            Text(
+                text = stringResource(R.string.import_choose_dir_summary, state.directoryGroups.size, totalFiles),
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+        items(items = state.directoryGroups, key = { it.albumName }) { group ->
+            Card(
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = group.albumName,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = stringResource(R.string.import_dir_group_item, group.albumName, group.files.size),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+        item(key = "start") {
+            Button(
+                onClick = { onEvent(ImportEvent.StartDirectoryImport) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
+                Text(stringResource(R.string.import_start), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportingDirContent(
+    state: ImportUiState,
+    onEvent: (ImportEvent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val progress = state.dirProgress
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        CircularProgressIndicator()
+        Text(
+            text = stringResource(R.string.import_dir_importing, progress.processed, progress.total),
+            style = MaterialTheme.typography.titleMedium
+        )
+        LinearProgressIndicator(
+            progress = {
+                if (progress.total > 0) progress.processed.toFloat() / progress.total else 0f
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+        progress.currentAlbumName?.let { name ->
+            Text(
+                text = stringResource(R.string.import_dir_current_album, name),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        OutlinedButton(
+            onClick = { onEvent(ImportEvent.CancelImport) },
+            modifier = Modifier.height(48.dp)
+        ) {
+            Text(stringResource(R.string.import_cancel))
+        }
+    }
+}
+
+@Composable
 private fun FinishedContent(
     state: ImportUiState,
     onEvent: (ImportEvent) -> Unit
 ) {
     val summary = state.summary
+    val dirSummary = state.dirSummary
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -397,7 +529,48 @@ private fun FinishedContent(
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
-        if (summary != null) {
+        if (dirSummary != null) {
+            Card(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.import_result_imported, dirSummary.imported),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = stringResource(R.string.import_dir_result_created, dirSummary.albumsCreated),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    if (dirSummary.albumsMerged > 0) {
+                        Text(
+                            text = stringResource(R.string.import_dir_result_merged, dirSummary.albumsMerged),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                    if (dirSummary.failed > 0) {
+                        Text(
+                            text = stringResource(R.string.import_result_failed_unknown, dirSummary.failed),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (dirSummary.albumsDropped > 0) {
+                        Text(
+                            text = stringResource(R.string.import_dir_result_dropped, dirSummary.albumsDropped),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        } else if (summary != null) {
             Card(
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),

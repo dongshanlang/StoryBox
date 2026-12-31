@@ -24,6 +24,8 @@ class AlbumRepositoryImpl(
 
     override suspend fun getById(id: Long): Album? = albumDao.getById(id)?.toDomain()
 
+    override suspend fun findByName(name: String): Album? = albumDao.findByName(name)?.toDomain()
+
     override suspend fun create(album: Album): Long {
         val now = clock.now()
         return albumDao.insert(

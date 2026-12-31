@@ -19,6 +19,9 @@ interface AlbumDao {
     @Query("SELECT * FROM album WHERE id = :id")
     suspend fun getById(id: Long): AlbumEntity?
 
+    @Query("SELECT * FROM album WHERE name = :name ORDER BY id ASC LIMIT 1")
+    suspend fun findByName(name: String): AlbumEntity?
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(album: AlbumEntity): Long
 
