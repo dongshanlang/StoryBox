@@ -107,6 +107,7 @@ class AudioScanner(private val context: Context) {
             }
             val ownAudio = mutableListOf<ScannedAudio>()
             val subdirs = mutableListOf<DocumentFile>()
+            var bestCover: Pair<Int, String>? = null
             for (child in children) {
                 currentCoroutineContext().ensureActive()
                 try {
@@ -114,13 +115,20 @@ class AudioScanner(private val context: Context) {
                         subdirs += child
                     } else if (child.isFile) {
                         val name = child.name ?: continue
-                        if (!isSupportedAudio(name)) continue
-                        ownAudio += ScannedAudio(
-                            uri = child.uri.toString(),
-                            displayName = name,
-                            size = child.length(),
-                            lastModified = child.lastModified()
-                        )
+                        if (isSupportedAudio(name)) {
+                            ownAudio += ScannedAudio(
+                                uri = child.uri.toString(),
+                                displayName = name,
+                                size = child.length(),
+                                lastModified = child.lastModified()
+                            )
+                        } else {
+                            coverPriority(name)?.let { p ->
+                                if (bestCover == null || p < bestCover!!.first) {
+                                    bestCover = p to child.uri.toString()
+                                }
+                            }
+                        }
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -129,10 +137,11 @@ class AudioScanner(private val context: Context) {
                     skippedDirs++
                 }
             }
-            if (ownAudio.isNotEmpty()) {
+            if (ownAudio.isNotEmpty() || bestCover != null) {
                 groups += DirectoryAudio(
                     albumName = dir.name?.takeIf { it.isNotBlank() } ?: DEFAULT_ALBUM_NAME,
-                    files = ownAudio.sortedWith(compareBy(NaturalOrder) { it.displayName })
+                    files = ownAudio.sortedWith(compareBy(NaturalOrder) { it.displayName }),
+                    coverUri = bestCover?.second
                 )
             }
             if (depth < MAX_DEPTH) {
@@ -151,10 +160,31 @@ class AudioScanner(private val context: Context) {
         private const val TAG = "AudioScanner"
         const val MAX_DEPTH = 8
         private val SUPPORTED_EXTENSIONS = setOf("mp3", "m4a", "aac", "wav", "ogg")
+        private val COVER_EXTENSIONS = listOf("jpg", "jpeg", "png", "webp")
 
         fun isSupportedAudio(fileName: String): Boolean {
             val ext = fileName.substringAfterLast('.', "").lowercase()
             return ext in SUPPORTED_EXTENSIONS
+        }
+
+        /**
+         * 判断是否为目录内封面图，返回优先级数字（越小越优先）。
+         * 规则：文件名（不含扩展名）以 cover 或 folder 开头（忽略大小写），扩展名为图片格式。
+         * 优先级：cover.* > folder.*；同前缀下 jpg > jpeg > png > webp。
+         * 非封面图返回 null。
+         */
+        fun coverPriority(fileName: String): Int? {
+            val dot = fileName.lastIndexOf('.')
+            if (dot <= 0) return null
+            val stem = fileName.substring(0, dot).lowercase()
+            val ext = fileName.substring(dot + 1).lowercase()
+            val extRank = COVER_EXTENSIONS.indexOf(ext)
+            if (extRank < 0) return null
+            return when (stem) {
+                "cover" -> extRank
+                "folder" -> extRank + COVER_EXTENSIONS.size
+                else -> null
+            }
         }
     }
 }

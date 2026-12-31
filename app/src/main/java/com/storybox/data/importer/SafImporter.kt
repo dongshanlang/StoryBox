@@ -278,6 +278,20 @@ class SafImporter(
                     AppLog.w(TAG, "drop empty album failed id=$albumId", e)
                 }
             }
+
+            // 目录内识别的封面：仅对本次新建的故事集生效；复用已有同名集不覆盖其封面。
+            if (existingAlbum == null && groupImported > 0 && group.coverUri != null) {
+                try {
+                    val saved = coverStore.copyImageToCover(albumId, Uri.parse(group.coverUri))
+                    if (saved != null) {
+                        albumRepository.updateCover(albumId, saved)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    AppLog.w(TAG, "apply directory cover failed for albumId=$albumId", e)
+                }
+            }
             onProgress(
                 DirectoryImportProgress(
                     total = total,

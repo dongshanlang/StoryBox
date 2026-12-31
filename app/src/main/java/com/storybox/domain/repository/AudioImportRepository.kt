@@ -18,7 +18,9 @@ data class ScanOutcome(
 /** 一个目录（按其名称建一个故事集）及其下的音频文件。 */
 data class DirectoryAudio(
     val albumName: String,
-    val files: List<ScannedAudio>
+    val files: List<ScannedAudio>,
+    /** 目录内识别出的封面图片 URI（cover/folder.*），可为空。 */
+    val coverUri: String? = null
 )
 
 /** 递归目录扫描结果：每个含音频的目录一个 group。 */
