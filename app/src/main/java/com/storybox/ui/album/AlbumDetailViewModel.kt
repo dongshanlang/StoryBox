@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -129,27 +130,37 @@ class AlbumDetailViewModel(
         container.playRecordRepository.observeByAlbum(albumId)
     ) { album, tracks, records ->
         Content(album = album, tracks = tracks, records = records, availability = emptyMap())
-    }.map { base ->
-        val availability = withContext(Dispatchers.IO) {
-            base.tracks.associate { track ->
-                val readable = try {
-                    container.permissionChecker.canRead(Uri.parse(track.fileUri))
-                } catch (e: Exception) {
-                    AppLog.w(TAG, "canRead failed for trackId=${track.id}", e)
-                    false
-                }
-                track.id to readable
-            }
-        }
-        base.copy(availability = availability)
     }
+
+    /**
+     * 源文件可读性独立成流：onStart 先发空表让首屏立即渲染，
+     * 随后只读一次持久权限，按 tree 归属批量判断，避免逐条打开文件。
+     */
+    private val availabilityMap: Flow<Map<Long, Boolean>> =
+        container.trackRepository.observeByAlbum(albumId)
+            .map { tracks ->
+                withContext(Dispatchers.IO) {
+                    val roots = container.permissionChecker.readableRoots()
+                    tracks.associate { track ->
+                        val readable = try {
+                            container.permissionChecker.isReadable(roots, Uri.parse(track.fileUri))
+                        } catch (e: Exception) {
+                            AppLog.w(TAG, "canRead failed for trackId=${track.id}", e)
+                            false
+                        }
+                        track.id to readable
+                    }
+                }
+            }
+            .onStart { emit(emptyMap()) }
 
     val state: StateFlow<AlbumDetailUiState> = combine(
         contentFlow,
+        availabilityMap,
         container.playbackConnection.state,
         overlay
-    ) { content, playback, overlayState ->
-        buildUi(content, playback, overlayState)
+    ) { content, availability, playback, overlayState ->
+        buildUi(content.copy(availability = availability), playback, overlayState)
     }.catch { e ->
         if (e is CancellationException) throw e
         AppLog.e(TAG, "observe album detail failed for albumId=$albumId", e)
